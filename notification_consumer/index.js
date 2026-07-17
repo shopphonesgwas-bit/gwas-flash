@@ -1,92 +1,54 @@
 const fs = require('fs');
 const path = require('path');
-const nunjucks = require('nunjucks');
-const nodemailer = require('nodemailer');
-const sendgrid = require('@sendgrid/mail');
+const { JobQueue } = require('./queue');
+const { dispatchNotification } = require('./notification_dispatcher');
+const { processEmailJob } = require('./email_worker');
 
 const args = process.argv.slice(2);
 const eventPath = args[0] || 'sample_event.json';
 const sendMode = args.includes('--send');
-const provider = process.env.EMAIL_PROVIDER || 'smtp';
 
 function loadEvent(file) {
   const raw = fs.readFileSync(path.resolve(__dirname, file), 'utf8');
   return JSON.parse(raw);
 }
 
-function renderTemplate(templatePath, context) {
-  const full = path.resolve(__dirname, '..', 'content', 'subscriptions-and-notifications', 'templates', templatePath);
-  const tpl = fs.readFileSync(full, 'utf8');
-  return nunjucks.renderString(tpl, context);
-}
-
-async function sendEmail({ to, subject, text, html }) {
-  if (provider === 'sendgrid') {
-    const apiKey = process.env.SENDGRID_API_KEY;
-    if (!apiKey) {
-      throw new Error('SENDGRID_API_KEY is required for SendGrid provider');
-    }
-    sendgrid.setApiKey(apiKey);
-    const msg = {
-      to,
-      from: process.env.EMAIL_FROM || 'no-reply@example.com',
-      subject,
-      text,
-      html
-    };
-    const response = await sendgrid.send(msg);
-    return { messageId: response[0]?.headers?.['x-message-id'] || 'sendgrid', response: response[0]?.statusCode };
-  }
-
-  const transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST || 'smtp.example.com',
-    port: Number(process.env.SMTP_PORT || 587),
-    secure: false,
-    auth: {
-      user: process.env.SMTP_USER || 'user@example.com',
-      pass: process.env.SMTP_PASS || 'secret'
-    }
-  });
-
-  const info = await transporter.sendMail({
-    from: process.env.EMAIL_FROM || 'no-reply@example.com',
-    to,
-    subject,
-    text,
-    html
-  });
-
-  return info;
-}
-
 async function main() {
   const event = loadEvent(eventPath);
-  if (event.event_type === 'order.created') {
-    const context = Object.assign({}, event.payload, {
-      user_name: event.payload.user_name || 'Customer',
-      occurred_at: event.occurred_at,
-      manage_preferences_url: 'https://example.com/account/notifications',
-      unsubscribe_url: 'https://example.com/unsubscribe'
-    });
+  const jobs = dispatchNotification(event, { send: sendMode });
+  const queue = new JobQueue();
 
-    const textOutput = renderTemplate('order_confirmation.txt', context);
-    const htmlOutput = renderTemplate('order_confirmation.html', context);
+  if (!jobs.length) {
+    console.log('No notification jobs to process.');
+    return;
+  }
 
-    console.log('--- Rendered notification (plaintext) ---');
-    console.log(textOutput);
-    console.log('--- Rendered notification (HTML) ---');
-    console.log(htmlOutput);
+  queue.enqueueAll(jobs);
+
+  await queue.processAll(async (job) => {
+    const result = await processEmailJob(job);
 
     if (sendMode) {
-      const subject = `Your order ${event.payload.order_id} is confirmed`;
-      const to = process.env.TEST_EMAIL_RECIPIENT || 'recipient@example.com';
-      console.log(`Sending email to ${to}...`);
-      const info = await sendEmail({ to, subject, text: textOutput, html: htmlOutput });
-      console.log('Email sent:', info.messageId || info.response);
+      console.log(`Email sent to ${job.to}:`, result.messageId || result.status || result.response);
+    } else {
+      console.log('--- Notification job ---');
+      console.log('Job:', {
+        type: job.type,
+        to: job.to,
+        subject: job.subject,
+        templateBase: job.templateBase
+      });
+      console.log('--- Rendered plaintext ---');
+      console.log(result.text);
+      console.log('--- Rendered HTML ---');
+      console.log(result.html);
     }
-  } else {
-    console.log('No handler for event_type:', event.event_type);
-  }
+  }, {
+    maxRetries: 2,
+    onError: (error, job) => {
+      console.error(`Job failed for ${job.type} to ${job.to}:`, error.message);
+    }
+  });
 }
 
 main().catch((err) => {
