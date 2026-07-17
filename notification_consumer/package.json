@@ -1,0 +1,20 @@
+{
+  "name": "notification-consumer-sample",
+  "version": "0.1.0",
+  "description": "Minimal sample consumer that renders notification templates",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js sample_event.json",
+    "send": "node index.js sample_event.json --send",
+    "test": "node --test",
+    "bull:produce": "node persistent_queue_bullmq.js sample_event.json --produce",
+    "bull:consume": "node persistent_queue_bullmq.js --consume"
+  },
+  "dependencies": {
+    "@sendgrid/mail": "^8.1.6",
+    "nunjucks": "^3.2.3",
+    "nodemailer": "^6.9.5",
+    "bullmq": "^1.87.0",
+    "ioredis": "^5.3.2"
+  }
+}

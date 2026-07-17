@@ -1,0 +1,16 @@
+<html>
+  <body>
+    <p>Hi {{ user_name }},</p>
+    <p>Thanks for your order <strong>{{ order_id }}</strong> placed on {{ occurred_at }}.</p>
+    <p>Order total: {{ total | currency }}</p>
+    <h3>Items</h3>
+    <ul>
+      {% for item in items %}
+        <li>{{ item.quantity }} × {{ item.name }} — {{ item.price | currency }}</li>
+      {% endfor %}
+    </ul>
+    <p>If you have questions, reply to this email or visit your <a href="{{ account_url }}">account</a>.</p>
+    <p>Thanks,<br/>The Team</p>
+    <p style="font-size:small">Manage preferences: {{ manage_preferences_url }} — Unsubscribe: {{ unsubscribe_url }}</p>
+  </body>
+</html>

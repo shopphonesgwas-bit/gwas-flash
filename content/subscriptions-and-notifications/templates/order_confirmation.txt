@@ -1,0 +1,18 @@
+Hi {{ user_name }},
+
+Thanks for your order {{ order_id }} placed on {{ occurred_at }}.
+
+Order total: {{ total }}
+
+Items:
+{% for item in items %}
+- {{ item.quantity }} x {{ item.name }} — {{ item.price }}
+{% endfor %}
+
+If you have questions, visit your account: {{ account_url }}
+
+Manage preferences: {{ manage_preferences_url }}
+Unsubscribe: {{ unsubscribe_url }}
+
+Thanks,
+The Team

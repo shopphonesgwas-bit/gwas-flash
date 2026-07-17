@@ -1,0 +1,7 @@
+{
+  "order_confirmation_subject": "Your order {{ order_id }} — confirmation",
+  "order_confirmation_title": "Order Confirmation",
+  "promo_subject": "{{ promo_title }} — special offer",
+  "manage_preferences": "Manage your notification preferences",
+  "unsubscribe": "Unsubscribe from promotional emails"
+}

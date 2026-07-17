@@ -1,0 +1,15 @@
+{
+  "event_id": "evt-0001",
+  "event_type": "order.created",
+  "occurred_at": "2026-07-17T12:00:00Z",
+  "user_id": "u-123",
+  "payload": {
+    "order_id": "ABC-123",
+    "total": "$49.99",
+    "items": [
+      { "name": "Phone Case", "quantity": 1, "price": "$9.99" },
+      { "name": "Charger", "quantity": 1, "price": "$39.99" }
+    ],
+    "user_name": "Alex"
+  }
+}
