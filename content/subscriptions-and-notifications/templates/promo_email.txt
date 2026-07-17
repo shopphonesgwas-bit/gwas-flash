@@ -1,0 +1,13 @@
+Hi {{ user_name }},
+
+We thought you'd like this: {{ promo_title }}
+
+{{ promo_body }}
+
+View offer: {{ promo_url }}
+
+Manage preferences: {{ manage_preferences_url }}
+Unsubscribe: {{ unsubscribe_url }}
+
+Thanks,
+The Team
